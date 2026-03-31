@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Photo Frame Merger</title>
+
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    text-align: center;
+    background: #f0f2f5;
+    margin: 0;
+    padding: 20px;
+  }
+
+  h2 {
+    margin-bottom: 10px;
+  }
+
+  input, button {
+    margin: 10px;
+    padding: 10px;
+    font-size: 16px;
+  }
+
+  button:disabled {
+    background: #ccc;
+    cursor: not-allowed;
+  }
+
+  #preview {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, 150px);
+    gap: 10px;
+    justify-content: center;
+    margin-top: 20px;
+  }
+
+  #preview img {
+    width: 150px;
+    height: 150px;
+    object-fit: cover;
+    border: 5px solid white;
+    border-radius: 10px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  }
+</style>
+</head>
+
+<body>
+
+<h2>📸 Photo Frame Merger</h2>
+
+<input type="file" id="upload" multiple accept="image/*"><br>
+<button id="mergeBtn" onclick="mergeImages()" disabled>Merge & Download</button>
+
+<div id="preview"></div>
+<canvas id="canvas" style="display:none;"></canvas>
+
+<script>
+  const upload = document.getElementById("upload");
+  const preview = document.getElementById("preview");
+  const mergeBtn = document.getElementById("mergeBtn");
+
+  let images = [];
+  let loadedCount = 0;
+
+  upload.addEventListener("change", function () {
+    preview.innerHTML = "";
+    images = [];
+    loadedCount = 0;
+    mergeBtn.disabled = true;
+
+    const files = Array.from(this.files);
+
+    if (files.length === 0) return;
+
+    files.forEach(file => {
+      const reader = new FileReader();
+
+      reader.onload = function (e) {
+        const img = new Image();
+        img.src = e.target.result;
+
+        img.onload = () => {
+          loadedCount++;
+          images.push(img);
+
+          // Enable button only when all images loaded
+          if (loadedCount === files.length) {
+            mergeBtn.disabled = false;
+          }
+        };
+
+        const previewImg = document.createElement("img");
+        previewImg.src = e.target.result;
+        preview.appendChild(previewImg);
+      };
+
+      reader.readAsDataURL(file);
+    });
+  });
+
+  function mergeImages() {
+    if (images.length === 0) {
+      alert("Please upload images first!");
+      return;
+    }
+
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    const size = 200;
+    const cols = 2;
+    const rows = Math.ceil(images.length / cols);
+
+    canvas.width = cols * size;
+    canvas.height = rows * size;
+
+    // white background
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    images.forEach((img, index) => {
+      const x = (index % cols) * size;
+      const y = Math.floor(index / cols) * size;
+
+      ctx.drawImage(img, x, y, size, size);
+
+      // inner frame
+      ctx.strokeStyle = "#000";
+      ctx.lineWidth = 5;
+      ctx.strokeRect(x, y, size, size);
+    });
+
+    // outer frame
+    ctx.strokeStyle = "#333";
+    ctx.lineWidth = 12;
+    ctx.strokeRect(0, 0, canvas.width, canvas.height);
+
+    // download image
+    const link = document.createElement("a");
+    link.download = "merged-photo.png";
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+  }
+</script>
+
+</body>
+</html>
